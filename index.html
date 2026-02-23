@@ -293,13 +293,13 @@
     .service-btn:hover{background:var(--gold);border-color:var(--gold);color:var(--dark);}
 
     /* ── Inquiry Bar ── */
-    #inquiryBar{position:fixed;bottom:0;left:0;right:0;background:var(--dark);color:#FAF6EE;padding:1rem 1.5rem;display:none;z-index:40;box-shadow:0 -4px 24px rgba(0,0,0,0.3);}
+    #inquiryBar{position:fixed;bottom:0;left:0;right:0;background:var(--dark);color:#FAF6EE;padding:1rem 1.5rem;display:none;z-index:8100;box-shadow:0 -4px 24px rgba(0,0,0,0.3);}
     .inquiry-bar-inner{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:1rem;}
     #inquirySummary{font-size:0.9rem;font-weight:500;}
     #inquiryBar .btn-gold{font-size:0.8rem;padding:0.65rem 1.5rem;}
 
     /* ── Inquiry Panel ── */
-    #inquiryOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:55;display:none;align-items:flex-end;justify-content:center;}
+    #inquiryOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:8500;display:none;align-items:flex-end;justify-content:center;}
     #inquiryPanel{background:var(--ivory);width:100%;max-width:520px;border-radius:1.5rem 1.5rem 0 0;padding:2rem;max-height:85vh;overflow-y:auto;}
     @media(min-width:640px){#inquiryOverlay{align-items:center;}#inquiryPanel{border-radius:1.5rem;margin:1rem;}}
     .inquiry-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;}
@@ -659,7 +659,7 @@
       <button onclick="closeInquiry()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--muted);">✕</button>
     </div>
     <div id="inquiryItemsList"></div>
-    <div class="inquiry-date" style="margin-top:1rem;">
+    <div class="inquiry-date" id="inquiryDateSection" style="margin-top:1rem;display:none;">
       <label>Wedding / Event Date</label>
       <input type="date" id="inquiryDate" class="inquiry-date-input">
       <p class="date-error" id="dateError">⚠ Please select your event date.</p>
@@ -705,8 +705,19 @@ window.addToInquiry = function(name, price){
 
 function updateInquiryBar(){
   const bar = document.getElementById("inquiryBar");
-  if(inquiry.length === 0){ bar.style.display = "none"; return; }
+  const aiBtn = document.getElementById("lmBtn");
+  const aiPanel = document.getElementById("lmPanel");
+  if(inquiry.length === 0){
+    bar.style.display = "none";
+    if(aiBtn) aiBtn.style.bottom = "1.75rem";
+    if(aiPanel) aiPanel.style.bottom = "5.8rem";
+    return;
+  }
   bar.style.display = "block";
+  const barH = bar.offsetHeight || 64;
+  const lift = (barH + 12) + "px";
+  if(aiBtn) aiBtn.style.bottom = lift;
+  if(aiPanel) aiPanel.style.bottom = (barH + 80) + "px";
   const total = inquiry.reduce((s,i)=>s+i.price,0);
   document.getElementById("inquirySummary").textContent = "✦ " + inquiry.length + " service" + (inquiry.length>1?"s":"") + " · ₹" + total.toLocaleString();
 }
@@ -744,9 +755,11 @@ function renderInquiry(){
   if(inquiry.length === 0){
     list.innerHTML = `<p style="text-align:center;color:var(--muted);padding:2rem 0;">Your inquiry is empty.</p>`;
     document.getElementById("inquiryDate").style.display = "none";
+    document.getElementById("inquiryDateSection").style.display = "none";
     return;
   }
   document.getElementById("inquiryDate").style.display = "block";
+  document.getElementById("inquiryDateSection").style.display = "block";
   let html = "";
   const total = inquiry.reduce((s,i)=>s+i.price,0);
   inquiry.forEach((item,index)=>{
@@ -1671,114 +1684,67 @@ const VCAdmin = (function(){
 })();
 </script>
 
-<!-- ══════════════════════════════════════════════════════ -->
-<!--            LUMINA AI — POWERED BY GEMINI            -->
-<!-- ══════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════ -->
+<!--      LUMINA AI — GEMINI 1.5 FLASH         -->
+<!-- ═══════════════════════════════════════════ -->
 <style>
-#lmBtn{
-  position:fixed;bottom:1.75rem;right:1.75rem;z-index:8000;
-  width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;
-  background:linear-gradient(135deg,#C9A84C,#8a6520);
-  box-shadow:0 4px 20px rgba(201,168,76,.55);
-  display:flex;align-items:center;justify-content:center;
-  transition:transform .3s;animation:lmPulse 2.8s ease-in-out infinite;
-}
+#lmBtn{position:fixed;bottom:1.75rem;right:1.75rem;z-index:8000;width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#C9A84C,#8a6520);box-shadow:0 4px 20px rgba(201,168,76,.55);display:flex;align-items:center;justify-content:center;transition:bottom .3s ease,transform .3s;animation:lmP 2.8s ease-in-out infinite;}
 #lmBtn:hover{transform:scale(1.08);}
-#lmBadge{position:absolute;top:-3px;right:-3px;background:#22c55e;width:17px;height:17px;border-radius:50%;border:2.5px solid #fff;animation:lmBadge 2s ease-in-out infinite;}
-#lmTooltip{position:absolute;right:72px;top:50%;transform:translateY(-50%);background:#1C1408;color:var(--gold);padding:.45rem 1rem;border-radius:2rem;font-size:.8rem;font-weight:600;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none;animation:lmLabelIn .6s .8s both;}
-#lmTooltip::after{content:'';position:absolute;right:-7px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left-color:#1C1408;border-right:0;}
-@keyframes lmLabelIn{from{opacity:0;transform:translateY(-50%) translateX(10px)}to{opacity:1;transform:translateY(-50%) translateX(0)}}
-@keyframes lmPulse{0%,100%{box-shadow:0 4px 20px rgba(201,168,76,.55)}50%{box-shadow:0 4px 36px rgba(201,168,76,.9),0 0 0 10px rgba(201,168,76,.1)}}
-@keyframes lmBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
-
-#lmPanel{
-  position:fixed;bottom:5.8rem;right:1.75rem;z-index:8001;
-  width:min(390px,calc(100vw - 2rem));
-  height:min(580px,calc(100vh - 8rem));
-  background:var(--ivory);border-radius:1.75rem;overflow:hidden;
-  display:none;flex-direction:column;
-  box-shadow:0 24px 80px rgba(28,20,8,.28),0 0 0 1px rgba(201,168,76,.2);
-  transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .35s;
-  transform:translateY(16px) scale(.97);opacity:0;
-}
-#lmPanel.open{display:flex;transform:translateY(0) scale(1);opacity:1;}
-
-.lmHead{background:linear-gradient(135deg,#1C1408,#2d1f08);padding:1.1rem 1.25rem;display:flex;align-items:center;gap:.85rem;border-bottom:1px solid rgba(201,168,76,.2);flex-shrink:0;}
-.lmAv{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#C9A84C,#8a6520);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:#1C1408;font-weight:700;flex-shrink:0;}
-.lmHeadInfo{flex:1;}
-.lmHeadInfo h4{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.1rem;margin:0;}
-.lmHeadInfo p{color:rgba(250,246,238,.5);font-size:.72rem;margin:0;display:flex;align-items:center;gap:.35rem;}
-.lmDot{width:7px;height:7px;background:#22c55e;border-radius:50%;animation:lmBadge 2s infinite;}
-.lmX{background:none;border:none;color:rgba(250,246,238,.35);cursor:pointer;font-size:1.4rem;padding:0;line-height:1;transition:color .2s;margin-left:auto;}
-.lmX:hover{color:var(--gold);}
-
+#lmBadge{position:absolute;top:-3px;right:-3px;background:#22c55e;width:17px;height:17px;border-radius:50%;border:2.5px solid #fff;}
+#lmTip{position:absolute;right:72px;top:50%;transform:translateY(-50%);background:#1C1408;color:var(--gold);padding:.45rem 1rem;border-radius:2rem;font-size:.8rem;font-weight:600;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none;transition:opacity .5s;}
+#lmTip::after{content:'';position:absolute;right:-7px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left-color:#1C1408;border-right:0;}
+@keyframes lmP{0%,100%{box-shadow:0 4px 20px rgba(201,168,76,.55)}50%{box-shadow:0 4px 36px rgba(201,168,76,.9),0 0 0 10px rgba(201,168,76,.1)}}
+#lmPanel{position:fixed;bottom:5.8rem;right:1.75rem;z-index:8001;width:min(390px,calc(100vw - 2rem));height:min(580px,calc(100vh - 8rem));background:var(--ivory);border-radius:1.75rem;overflow:hidden;display:none;flex-direction:column;box-shadow:0 24px 80px rgba(28,20,8,.28),0 0 0 1px rgba(201,168,76,.2);transition:bottom .3s ease,transform .35s cubic-bezier(.34,1.56,.64,1),opacity .35s;transform:translateY(16px) scale(.97);opacity:0;}
+#lmPanel.lmO{display:flex;transform:translateY(0) scale(1);opacity:1;}
+.lmHd{background:linear-gradient(135deg,#1C1408,#2d1f08);padding:1.1rem 1.25rem;display:flex;align-items:center;gap:.85rem;border-bottom:1px solid rgba(201,168,76,.2);flex-shrink:0;}
+.lmHdAv{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#C9A84C,#8a6520);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:#1C1408;font-weight:700;flex-shrink:0;}
+.lmHdTxt{flex:1;}.lmHdTxt h4{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.1rem;margin:0;}.lmHdTxt p{color:rgba(250,246,238,.5);font-size:.72rem;margin:0;display:flex;align-items:center;gap:.35rem;}
+.lmGrn{width:7px;height:7px;background:#22c55e;border-radius:50%;display:inline-block;}
+.lmX{background:none;border:none;color:rgba(250,246,238,.35);cursor:pointer;font-size:1.4rem;padding:0;line-height:1;transition:color .2s;}.lmX:hover{color:var(--gold);}
 #lmMsgs{flex:1;overflow-y:auto;padding:1rem 1rem .5rem;display:flex;flex-direction:column;gap:.7rem;scroll-behavior:smooth;}
-#lmMsgs::-webkit-scrollbar{width:4px;}
-#lmMsgs::-webkit-scrollbar-thumb{background:rgba(201,168,76,.25);border-radius:2px;}
-
-.lmMsg{display:flex;gap:.5rem;align-items:flex-end;max-width:100%;}
-.lmMsg.u{flex-direction:row-reverse;}
-.lmBub{padding:.65rem .95rem;border-radius:1.1rem;font-size:.875rem;line-height:1.55;max-width:84%;word-break:break-word;}
-.lmMsg.b .lmBub{background:#fff;color:var(--dark);border-radius:.35rem 1.1rem 1.1rem 1.1rem;box-shadow:0 1px 4px rgba(0,0,0,.07);}
-.lmMsg.u .lmBub{background:linear-gradient(135deg,#C9A84C,#8a6520);color:#fff;border-radius:1.1rem .35rem 1.1rem 1.1rem;}
-.lmMsgAv{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#C9A84C,#8a6520);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#1C1408;font-weight:700;flex-shrink:0;font-family:'Cormorant Garamond',serif;}
-
-.lmTyping{display:flex;gap:5px;padding:.6rem .9rem;align-items:center;}
-.lmTyping span{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:lmDot 1.2s ease-in-out infinite;}
-.lmTyping span:nth-child(2){animation-delay:.2s;}
-.lmTyping span:nth-child(3){animation-delay:.4s;}
-@keyframes lmDot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
-
-.lmChips{padding:.4rem 1rem .2rem;display:flex;flex-wrap:wrap;gap:.4rem;}
-.lmChip{background:rgba(201,168,76,.09);border:1.5px solid rgba(201,168,76,.3);border-radius:2rem;padding:.35rem .85rem;font-size:.79rem;cursor:pointer;color:var(--dark);transition:all .2s;white-space:nowrap;}
-.lmChip:hover{background:var(--gold);border-color:var(--gold);}
-
-/* Recommendation card */
-.lmCard{background:linear-gradient(135deg,rgba(201,168,76,.07),rgba(201,168,76,.02));border:1.5px solid rgba(201,168,76,.35);border-radius:1rem;padding:.9rem 1rem;margin:.15rem 0;}
-.lmCard h5{font-family:'Cormorant Garamond',serif;font-size:1.05rem;color:var(--dark);margin:0 0 .15rem;}
-.lmCard .lmPrice{color:var(--gold);font-weight:700;font-size:.92rem;margin:0 0 .55rem;}
-.lmCard .lmIncludes{font-size:.78rem;color:var(--muted);margin-bottom:.65rem;line-height:1.6;}
-.lmAddBtn{width:100%;padding:.5rem;border-radius:2rem;border:none;cursor:pointer;background:var(--gold);color:var(--dark);font-weight:700;font-size:.82rem;transition:all .2s;}
-.lmAddBtn:hover{background:#8a6520;color:#fff;}
-.lmAddBtn.done{background:#22c55e;color:#fff;pointer-events:none;}
-
-/* WA Button */
-.lmWaBtn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;padding:.72rem;border-radius:2rem;border:none;cursor:pointer;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;font-weight:700;font-size:.87rem;margin-top:.4rem;font-family:'Jost',sans-serif;box-shadow:0 4px 16px rgba(37,211,102,.3);transition:all .25s;}
-.lmWaBtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(37,211,102,.4);}
-
-.lmInputWrap{padding:.8rem 1rem;border-top:1px solid rgba(201,168,76,.15);display:flex;gap:.5rem;align-items:flex-end;background:#fff;flex-shrink:0;}
-#lmInput{flex:1;border:1.5px solid rgba(201,168,76,.25);border-radius:1.2rem;padding:.55rem .9rem;font-size:.875rem;resize:none;max-height:90px;background:var(--ivory);color:var(--dark);font-family:'Jost',sans-serif;transition:border-color .2s;outline:none;line-height:1.4;}
-#lmInput:focus{border-color:var(--gold);}
-#lmInput::placeholder{color:#bbb;}
-#lmSend{width:38px;height:38px;border-radius:50%;background:var(--gold);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;color:var(--dark);}
-#lmSend:hover{background:#8a6520;color:#fff;}
-#lmSend:disabled{background:#e5e7eb;color:#aaa;pointer-events:none;}
+#lmMsgs::-webkit-scrollbar{width:4px;}#lmMsgs::-webkit-scrollbar-thumb{background:rgba(201,168,76,.25);border-radius:2px;}
+.lmM{display:flex;gap:.5rem;align-items:flex-end;max-width:100%;}.lmM.lmU{flex-direction:row-reverse;}
+.lmB{padding:.65rem .95rem;border-radius:1.1rem;font-size:.875rem;line-height:1.55;max-width:84%;word-break:break-word;}
+.lmM.lmBot .lmB{background:#fff;color:var(--dark);border-radius:.35rem 1.1rem 1.1rem 1.1rem;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+.lmM.lmU .lmB{background:linear-gradient(135deg,#C9A84C,#8a6520);color:#fff;border-radius:1.1rem .35rem 1.1rem 1.1rem;}
+.lmMAv{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#C9A84C,#8a6520);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#1C1408;font-weight:700;flex-shrink:0;font-family:'Cormorant Garamond',serif;}
+.lmDots{display:flex;gap:5px;padding:.55rem .75rem;align-items:center;}.lmDots span{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:lmD 1.2s ease-in-out infinite;}.lmDots span:nth-child(2){animation-delay:.2s;}.lmDots span:nth-child(3){animation-delay:.4s;}
+@keyframes lmD{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+#lmChips{padding:.4rem 1rem .2rem;display:flex;flex-wrap:wrap;gap:.4rem;flex-shrink:0;}
+.lmChip{background:rgba(201,168,76,.09);border:1.5px solid rgba(201,168,76,.3);border-radius:2rem;padding:.35rem .85rem;font-size:.79rem;cursor:pointer;color:var(--dark);transition:all .2s;white-space:nowrap;font-family:'Jost',sans-serif;}.lmChip:hover{background:var(--gold);border-color:var(--gold);}
+.lmCard{background:linear-gradient(135deg,rgba(201,168,76,.07),rgba(201,168,76,.02));border:1.5px solid rgba(201,168,76,.35);border-radius:1rem;padding:.9rem 1rem;margin:.1rem 0;}
+.lmCard h5{font-family:'Cormorant Garamond',serif;font-size:1.05rem;color:var(--dark);margin:0 0 .1rem;}.lmCard .lmCPrice{color:var(--gold);font-weight:700;font-size:.92rem;margin:0 0 .5rem;}.lmCard .lmCInc{font-size:.77rem;color:var(--muted);line-height:1.6;margin-bottom:.6rem;}
+.lmAddBtn{width:100%;padding:.48rem;border-radius:2rem;border:none;cursor:pointer;background:var(--gold);color:var(--dark);font-weight:700;font-size:.82rem;transition:all .2s;margin-bottom:.4rem;font-family:'Jost',sans-serif;}.lmAddBtn:hover{background:#8a6520;color:#fff;}.lmAddBtn.lmDone{background:#22c55e;color:#fff;pointer-events:none;}
+.lmWA{width:100%;padding:.5rem;border-radius:2rem;border:none;cursor:pointer;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;font-weight:700;font-size:.82rem;display:flex;align-items:center;justify-content:center;gap:.4rem;font-family:'Jost',sans-serif;transition:all .2s;}.lmWA:hover{opacity:.9;}
+.lmIWrap{padding:.8rem 1rem;border-top:1px solid rgba(201,168,76,.15);display:flex;gap:.5rem;align-items:flex-end;background:#fff;flex-shrink:0;}
+#lmIn{flex:1;border:1.5px solid rgba(201,168,76,.25);border-radius:1.2rem;padding:.55rem .9rem;font-size:.875rem;resize:none;max-height:90px;background:var(--ivory);color:var(--dark);font-family:'Jost',sans-serif;transition:border-color .2s;outline:none;line-height:1.4;}
+#lmIn:focus{border-color:var(--gold);}#lmIn::placeholder{color:#bbb;}
+#lmGo{width:38px;height:38px;border-radius:50%;background:var(--gold);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;color:var(--dark);}
+#lmGo:hover{background:#8a6520;color:#fff;}#lmGo:disabled{background:#e5e7eb;color:#aaa;pointer-events:none;}
 </style>
 
-<!-- Button -->
 <button id="lmBtn" aria-label="Chat with Lumina AI">
   <div id="lmBadge"></div>
-  <div id="lmTooltip">Chat with our AI consultant ✦</div>
-  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1C1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <div id="lmTip">Chat with our AI ✦</div>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1C1408" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
   </svg>
 </button>
 
-<!-- Panel -->
 <div id="lmPanel">
-  <div class="lmHead">
-    <div class="lmAv">L</div>
-    <div class="lmHeadInfo">
+  <div class="lmHd">
+    <div class="lmHdAv">L</div>
+    <div class="lmHdTxt">
       <h4>Lumina AI</h4>
-      <p><span class="lmDot"></span>Online · Powered by Gemini</p>
+      <p><span class="lmGrn"></span> Online · Powered by Gemini</p>
     </div>
-    <button class="lmX" id="lmClose">✕</button>
+    <button class="lmX" id="lmX">✕</button>
   </div>
   <div id="lmMsgs"></div>
-  <div id="lmChips" class="lmChips"></div>
-  <div class="lmInputWrap">
-    <textarea id="lmInput" placeholder="Ask me anything about packages, pricing, bookings…" rows="1"></textarea>
-    <button id="lmSend">
+  <div id="lmChips"></div>
+  <div class="lmIWrap">
+    <textarea id="lmIn" placeholder="Ask about packages, pricing, bookings…" rows="1" maxlength="500"></textarea>
+    <button id="lmGo" aria-label="Send">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
     </button>
   </div>
@@ -1786,208 +1752,65 @@ const VCAdmin = (function(){
 
 <script>
 (function(){
-  // ── System prompt ──────────────────────────────────────────────────
-  function sysPrompt(){
-    const pkgs = getDefaultPackages();
-    const svcs = getDefaultServices();
-    const pTxt = pkgs.map(p=>`• ${p.name} — ₹${p.price.toLocaleString()} [${p.badge}]\n  Includes: ${(p.includes||[]).join(", ")}`).join("\n");
-    const sTxt = svcs.map(s=>`• ${s.name} — ₹${s.price.toLocaleString()} · ${s.duration}`).join("\n");
-    return `You are Lumina, a warm and knowledgeable AI bridal consultant for ${CLIENT.name}, a luxury bridal studio in ${CLIENT.city}, Kerala run by ${CLIENT.artistName} (${CLIENT.yearsExperience} years experience, ${CLIENT.bridesStyled} brides styled).
-
-PACKAGES:\n${pTxt}
-
-INDIVIDUAL SERVICES (à la carte):\n${sTxt}
-
-RULES:
-- Be warm, elegant, brief. Max 3 short sentences per reply unless listing items.
-- Ask smart questions: event type, date, style preference, budget.
-- When recommending a package/service write a line like: RECOMMEND:Package Name:15000
-- Never invent prices. Only use the ones listed above.
-- For travel queries: ${CLIENT.artistName} travels across Kerala, outstation charges apply.
-- When they're ready, tell them to tap the booking card below or use WhatsApp.
-- Reply in the same language the user writes in (English or Malayalam).`;
+  const GEM="https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="+CLIENT.geminiKey;
+  function sys(){
+    const pkgs=getDefaultPackages(),svcs=getDefaultServices();
+    return `You are Lumina, a warm AI bridal consultant for ${CLIENT.name} in ${CLIENT.city}, Kerala. Artist: ${CLIENT.artistName} (${CLIENT.yearsExperience} exp, ${CLIENT.bridesStyled} brides).
+PACKAGES:\n${pkgs.map(p=>`- ${p.name}: ₹${p.price.toLocaleString()} | ${(p.includes||[]).join(", ")}`).join("\n")}
+SERVICES:\n${svcs.map(s=>`- ${s.name}: ₹${s.price.toLocaleString()} (${s.duration})`).join("\n")}
+RULES: Be warm and brief (max 3 sentences unless listing). Ask about event type, date, style, budget. To recommend write: RECOMMEND:Name:price on its own line. Never invent prices. Reply in user's language (English or Malayalam).`;
   }
-
-  // ── State ──────────────────────────────────────────────────────────
-  const history = [];
-  let open = false, busy = false, greeted = false;
-
-  // ── DOM ────────────────────────────────────────────────────────────
-  const btn    = document.getElementById("lmBtn");
-  const panel  = document.getElementById("lmPanel");
-  const xBtn   = document.getElementById("lmClose");
-  const msgs   = document.getElementById("lmMsgs");
-  const chips  = document.getElementById("lmChips");
-  const input  = document.getElementById("lmInput");
-  const send   = document.getElementById("lmSend");
-  const tip    = document.getElementById("lmTooltip");
-
-  // Hide tooltip after 5s
-  setTimeout(()=>{ if(tip) tip.style.display="none"; }, 5000);
-
-  // ── Toggle ─────────────────────────────────────────────────────────
-  btn.addEventListener("click", ()=>{
-    if(tip) tip.style.display="none";
-    open ? closePanel() : openPanel();
-  });
-  xBtn.addEventListener("click", closePanel);
-  document.addEventListener("keydown", e=>{ if(e.key==="Escape" && open) closePanel(); });
-
-  function openPanel(){
-    open = true;
-    panel.style.display = "flex";
-    requestAnimationFrame(()=> panel.classList.add("open"));
-    if(!greeted){ greeted=true; setTimeout(greet, 350); }
-    setTimeout(()=> input.focus(), 400);
-  }
-  function closePanel(){
-    open = false;
-    panel.classList.remove("open");
-    setTimeout(()=>{ if(!open) panel.style.display="none"; }, 350);
-  }
-
-  // ── Greet ──────────────────────────────────────────────────────────
-  function greet(){
-    const h = new Date().getHours();
-    const t = h<12?"Good morning 🌅":h<17?"Good afternoon ✨":"Good evening 🌙";
-    addBot(`${t}! I'm **Lumina**, your personal bridal consultant for ${CLIENT.name}. ✦\n\nTell me about your big day — I'll find the perfect look and package for you! 💛`);
-    setChips(["What packages do you offer?","What's your best value package?","Do you travel outside Trivandrum?","I need a trial session","Help me choose for my budget"]);
-  }
-
-  // ── Chips ──────────────────────────────────────────────────────────
-  function setChips(list){
-    chips.innerHTML = "";
-    list.forEach(c=>{
-      const el = document.createElement("button");
-      el.className = "lmChip"; el.textContent = c;
-      el.addEventListener("click", ()=>{ chips.innerHTML=""; userSend(c); });
-      chips.appendChild(el);
-    });
-  }
-
-  // ── Send ───────────────────────────────────────────────────────────
-  send.addEventListener("click", ()=> userSend(input.value));
-  input.addEventListener("keydown", e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); userSend(input.value); } });
-  input.addEventListener("input", ()=>{ input.style.height="auto"; input.style.height=Math.min(input.scrollHeight,90)+"px"; });
-
-  function userSend(txt){
-    txt = txt.trim(); if(!txt||busy) return;
-    input.value=""; input.style.height="auto";
-    chips.innerHTML="";
-    addUser(txt);
-    history.push({ role:"user", parts:[{ text:txt }] });
-    getReply();
-  }
-
-  // ── Gemini API ─────────────────────────────────────────────────────
-  async function getReply(){
-    busy=true; send.disabled=true;
-    const typEl = addTyping();
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${CLIENT.geminiKey}`,
-        {
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({
-            system_instruction:{ parts:[{ text: sysPrompt() }] },
-            contents: history,
-            generationConfig:{ maxOutputTokens:400, temperature:0.7 }
-          })
-        }
-      );
-      const data = await res.json();
-      typEl.remove();
-
-      if(data.error){
-        addBot("Sorry, I had a small hiccup. Please try again! 🙏");
-        console.error("Gemini error:", data.error);
-      } else {
-        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, I couldn't respond. Please try again.";
-        history.push({ role:"model", parts:[{ text:raw }] });
-
-        // Parse RECOMMEND tags
-        const recRx = /RECOMMEND:([^:\n]+):(\d+)/g;
-        const recs = []; let m;
-        while((m=recRx.exec(raw))!==null) recs.push({ name:m[1].trim(), price:parseInt(m[2]) });
-        const clean = raw.replace(/RECOMMEND:[^\n]+/g,"").trim();
-
-        addBot(clean);
-        recs.forEach(r=> addCard(r.name, r.price));
-
-        // Contextual follow-up chips
-        if(recs.length){
-          setChips(["Tell me more","Add a trial session","Do you travel?","I'm ready to book!"]);
-        } else if(history.length<=4){
-          setChips(["Show all packages","Best for ₹10,000 budget","What's included in bridal?","Book a trial"]);
-        }
+  const hist=[],btn=document.getElementById("lmBtn"),panel=document.getElementById("lmPanel"),xBtn=document.getElementById("lmX"),msgs=document.getElementById("lmMsgs"),chips=document.getElementById("lmChips"),inp=document.getElementById("lmIn"),go=document.getElementById("lmGo"),tip=document.getElementById("lmTip");
+  let isOpen=false,busy=false,greeted=false;
+  setTimeout(()=>{if(tip){tip.style.opacity="0";setTimeout(()=>tip.style.display="none",500);}},5000);
+  btn.addEventListener("click",()=>{if(tip)tip.style.display="none";isOpen?close():open();});
+  xBtn.addEventListener("click",close);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&isOpen)close();});
+  function open(){isOpen=true;panel.style.display="flex";requestAnimationFrame(()=>panel.classList.add("lmO"));if(!greeted){greeted=true;setTimeout(greet,350);}setTimeout(()=>inp.focus(),400);}
+  function close(){isOpen=false;panel.classList.remove("lmO");setTimeout(()=>{if(!isOpen)panel.style.display="none";},350);}
+  function greet(){const h=new Date().getHours(),g=h<12?"Good morning 🌅":h<17?"Good afternoon ✨":"Good evening 🌙";addBot(`${g}! I'm **Lumina**, your personal bridal consultant for ${CLIENT.name}. ✦\n\nTell me about your big day and I'll find the perfect package for you! 💛`);setChips(["What packages do you offer?","Best value package?","Do you travel outside Trivandrum?","I need a makeup trial","Help me pick for my budget"]);}
+  function setChips(arr){chips.innerHTML="";arr.forEach(t=>{const b=document.createElement("button");b.className="lmChip";b.textContent=t;b.onclick=()=>{chips.innerHTML="";snd(t);};chips.appendChild(b);});}
+  go.addEventListener("click",()=>snd(inp.value));
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();snd(inp.value);}});
+  inp.addEventListener("input",()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,90)+"px";});
+  function snd(txt){txt=txt.trim();if(!txt||busy)return;inp.value="";inp.style.height="auto";chips.innerHTML="";addUser(txt);hist.push({role:"user",parts:[{text:txt}]});call();}
+  async function call(){
+    busy=true;go.disabled=true;const t=addTyping();
+    try{
+      const r=await fetch(GEM,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:sys()}]},contents:hist,generationConfig:{maxOutputTokens:350,temperature:0.75}})});
+      const d=await r.json();t.remove();
+      if(!r.ok||d.error){console.error("Gemini:",d.error||d);addBot("I had a small issue. Please try again! 🙏");}
+      else{
+        const raw=d.candidates?.[0]?.content?.parts?.[0]?.text||"Sorry, try again?";
+        hist.push({role:"model",parts:[{text:raw}]});
+        const rx=/RECOMMEND:([^:\n]+):(\d+)/g;const recs=[];let m;
+        while((m=rx.exec(raw))!==null)recs.push({name:m[1].trim(),price:parseInt(m[2])});
+        const clean=raw.replace(/RECOMMEND:[^\n]*/g,"").trim();
+        if(clean)addBot(clean);
+        recs.forEach(rc=>addCard(rc.name,rc.price));
+        if(recs.length)setChips(["Tell me more","Add a trial","Do you travel?","I'm ready to book!"]);
+        else if(hist.length<=4)setChips(["Show all packages","Best for ₹10k?","What's in bridal package?","Book a trial"]);
       }
-    } catch(e){
-      typEl.remove();
-      addBot("I'm having trouble connecting right now. Please WhatsApp us directly — we'd love to help! 💛");
-    }
-    busy=false; send.disabled=false; input.focus();
+    }catch(e){t.remove();console.error(e);addBot("Network issue — please try again! 💛");}
+    busy=false;go.disabled=false;inp.focus();
   }
-
-  // ── Recommendation card ────────────────────────────────────────────
-  function addCard(name, price){
-    // Find includes from packages list
-    const pkgs = getDefaultPackages();
-    const svcs = getDefaultServices();
-    const pkg = pkgs.find(p=>p.name===name);
-    const svc = svcs.find(s=>s.name===name);
-    const includes = pkg?.includes || (svc ? [`Duration: ${svc.duration}`] : []);
-
-    const wrap = document.createElement("div");
-    wrap.className = "lmMsg b";
-    const incHtml = includes.length ? `<div class="lmIncludes">${includes.map(i=>`• ${i}`).join("<br>")}</div>` : "";
-
-    // Build WhatsApp URL for this specific item
-    const waMsg = `Hi ${CLIENT.artistName}! I'm interested in the **${name}** (₹${price.toLocaleString()}) from your website. Could you please confirm availability? 🌸`;
-    const waUrl = `https://wa.me/${CLIENT.phone}?text=${encodeURIComponent(waMsg)}`;
-
-    wrap.innerHTML = `
-      <div class="lmMsgAv">L</div>
-      <div style="max-width:84%">
-        <div class="lmCard">
-          <h5>${esc(name)}</h5>
-          <p class="lmPrice">₹${price.toLocaleString()}</p>
-          ${incHtml ? `<div class="lmIncludes" style="font-size:.78rem;color:var(--muted);margin-bottom:.6rem;line-height:1.6;">${incHtml}</div>` : ""}
-          <button class="lmAddBtn" onclick="window._lmAdd(this,'${esc(name)}',${price})">✦ Add to Inquiry</button>
-          <button class="lmWaBtn" onclick="window.open('${waUrl.replace(/'/g,"\\'")}','_blank')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            Book via WhatsApp
-          </button>
-        </div>
-      </div>`;
-    msgs.appendChild(wrap);
-    scrollEnd();
+  function addCard(name,price){
+    const pkgs=getDefaultPackages(),svcs=getDefaultServices();
+    const p=pkgs.find(x=>x.name===name),s=svcs.find(x=>x.name===name);
+    const inc=p?.includes||(s?[`Duration: ${s.duration}`]:[]);
+    const waMsg=`Hi ${CLIENT.artistName}! Lumina (your AI) recommended the ${name} (₹${price.toLocaleString()}) for me. Could you confirm availability? 🌸`;
+    const waUrl=`https://wa.me/${CLIENT.phone}?text=${encodeURIComponent(waMsg)}`;
+    const el=document.createElement("div");el.className="lmM lmBot";
+    el.innerHTML=`<div class="lmMAv">L</div><div style="max-width:84%"><div class="lmCard"><h5>${esc(name)}</h5><p class="lmCPrice">₹${price.toLocaleString()}</p>${inc.length?`<div class="lmCInc">${inc.map(i=>`• ${i}`).join("<br>")}</div>`:""}<button class="lmAddBtn" onclick="window._lmAdd(this,${JSON.stringify(name)},${price})">✦ Add to Inquiry</button><button class="lmWA" onclick="window.open(${JSON.stringify(waUrl)},'_blank')"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> Book via WhatsApp</button></div></div>`;
+    msgs.appendChild(el);scroll();
   }
-
-  window._lmAdd = function(el, name, price){
-    if(typeof addToInquiry==="function") addToInquiry(name, price);
-    el.textContent="✓ Added to Inquiry!"; el.classList.add("done");
-  };
-
-  // ── DOM helpers ────────────────────────────────────────────────────
-  function addBot(text){
-    const el=document.createElement("div"); el.className="lmMsg b";
-    el.innerHTML=`<div class="lmMsgAv">L</div><div class="lmBub">${fmt(text)}</div>`;
-    msgs.appendChild(el); scrollEnd(); return el;
-  }
-  function addUser(text){
-    const el=document.createElement("div"); el.className="lmMsg u";
-    el.innerHTML=`<div class="lmBub">${esc(text)}</div>`;
-    msgs.appendChild(el); scrollEnd();
-  }
-  function addTyping(){
-    const el=document.createElement("div"); el.className="lmMsg b";
-    el.innerHTML=`<div class="lmMsgAv">L</div><div class="lmBub" style="padding:.4rem .7rem"><div class="lmTyping"><span></span><span></span><span></span></div></div>`;
-    msgs.appendChild(el); scrollEnd(); return el;
-  }
-  function scrollEnd(){ setTimeout(()=>{ msgs.scrollTop=msgs.scrollHeight; },60); }
-  function esc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  function fmt(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\n/g,"<br>"); }
+  window._lmAdd=function(el,name,price){if(typeof addToInquiry==="function")addToInquiry(name,price);el.textContent="✓ Added!";el.classList.add("lmDone");};
+  function addBot(txt){const el=document.createElement("div");el.className="lmM lmBot";el.innerHTML=`<div class="lmMAv">L</div><div class="lmB">${fmt(txt)}</div>`;msgs.appendChild(el);scroll();return el;}
+  function addUser(txt){const el=document.createElement("div");el.className="lmM lmU";el.innerHTML=`<div class="lmB">${esc(txt)}</div>`;msgs.appendChild(el);scroll();}
+  function addTyping(){const el=document.createElement("div");el.className="lmM lmBot";el.innerHTML=`<div class="lmMAv">L</div><div class="lmB" style="padding:.35rem .65rem"><div class="lmDots"><span></span><span></span><span></span></div></div>`;msgs.appendChild(el);scroll();return el;}
+  function scroll(){setTimeout(()=>{msgs.scrollTop=msgs.scrollHeight;},60);}
+  function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\n/g,"<br>");}
 })();
 </script>
 
